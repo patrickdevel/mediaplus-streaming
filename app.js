@@ -507,81 +507,97 @@ function AppsBar(target) {
 }
 function openStore(opener) {
   if (layerEl) return;
-  const svg = document.querySelector('svg symbol') && document.querySelector('svg symbol').parentNode;
-  if (svg && !svg.querySelector('#i-sgrid')) svg.insertAdjacentHTML('beforeend', '<symbol id="i-sgrid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol><symbol id="i-scheck" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol><symbol id="i-scompass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol><symbol id="i-sbox" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>');
-  let cat = [], tab = 'start', det = null, q = '', timer = null;
+  const playSvg = () => { const d = document.createElement('span'); d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'; return d.firstChild; };
+  const CATS = [['Unterhaltung', /./], ['Film & TV', /film|serie|tv|video|stream|kino/i], ['Musik & Audio', /musik|audio|radio|podcast|song/i], ['Nachrichten & Wetter', /nachricht|news|wetter/i], ['Sport', /sport|fußball|liga|fitness/i], ['Lifestyle', /life|mode|stil/i], ['Kinder & Familie', /kind|famil/i], ['Bildung', /bildung|lern|schule|wissen/i], ['Soziale Netzwerke', /sozial|chat|netzwerk|social/i], ['Foto & Video', /foto|bild|video|kamera/i], ['Produktivität', /produkt|büro|notiz|office/i], ['Dienstprogramme', /tool|dienst|utility|browser|datei/i], ['Reisen', /reise|karte|map|hotel/i], ['Shopping', /shop|einkauf|kauf/i], ['Finanzen', /finanz|bank|börse/i], ['Gesundheit & Fitness', /gesund|fitness|yoga|medit/i], ['Kochen & Essen', /koch|rezept|essen/i], ['Smart Home', /smart|home|haus/i], ['Bücher & Comics', /buch|comic|lese/i], ['Religion', /religi|bibel|gebet/i]];
+  let cat = [], tab = 'start', det = null, q = '', ctg = null, timer = null;
   const isIn = a => store.get('apps', []).some(x => appKey(x) === appKey(a));
-  const main = h('div', { class:'amain' });
-  main.addEventListener('scroll', () => main.style.setProperty('--mt', main.scrollTop > 6 ? '9vh' : '0px'));
-  const tabs = [['start', 'Start', 'sgrid'], ['installed', 'Installiert', 'scheck'], ['discover', 'Entdecken', 'scompass'], ['search', 'Suche', 'search']];
-  const side = h('div', { class:'aside' },
-    h('div', { class:'ahead' }, Logo({ name:'Apps', logo:APPS_LOGO }), h('h2', {}, 'Apps')),
-    tabs.map(([k, l, ic]) => { const b = h('button', { class:'xt', type:'button', 'data-t':k }, icon(ic), h('span', {}, l)); b.onclick = () => { det = null; tab = k; render(); }; return b; }),
-    h('div', { class:'afoot' }, 'Zurück schließt den Store'));
-  const back = h('button', { class:'aback', type:'button', 'aria-label':'Zurück' });
-  back.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Zurück</span>';
-  const el = h('div', { class:'astore', role:'dialog', 'aria-label':'Apps' }, back, side, main);
-  back.onclick = () => el._close();
-  const tile = (a, i) => { const b = h('button', { class:'xtile', style:'--i:' + Math.min(i, 14), type:'button', 'aria-label':a.name }, Logo(a), h('b', {}, a.name), h('span', {}, a.description || ''), isIn(a) ? h('i', {}, icon('scheck'), 'Installiert') : null); b.onclick = () => { det = a; render(true); }; return b; };
-  const grid = l => l.length ? h('div', { class:'agrid' }, l.map(tile)) : h('div', { class:'aempty' }, icon('sbox'), 'Nichts gefunden.');
-  const sh = (t, n) => h('div', { class:'ash' }, h('h3', {}, t), n == null ? null : h('span', {}, String(n)));
+  const NS = 'http://www.w3.org/2000/svg';
+  const bgA = h('div', { class:'fbg' }), bgB = h('div', { class:'fbg' });
+  const hero = h('div', { class:'fhero' });
+  const main = h('div', { class:'fmain' });
+  const tabsDef = [['search', 'Suche'], ['installed', 'App-Bibliothek'], ['start', 'Empfehlungen'], ['cats', 'Alle Kategorien']];
+  const tabs = h('div', { class:'ftabs', role:'tablist' }, tabsDef.map(([k, l]) => { const b = h('button', { class:'ftab', type:'button', 'data-t':k, role:'tab' }, k === 'search' ? icon('search') : null, h('span', {}, l)); b.onclick = () => { det = null; ctg = null; if (tab !== k) q = ''; tab = k; render(); b.focus({ preventScroll:true }); }; return b; }));
+  const det$ = h('div', { class:'fdet' });
+  const el = h('div', { class:'fstore', role:'dialog', 'aria-label':'Appstore' }, bgA, bgB, h('div', { class:'fshade' }), hero, tabs, main, det$);
+  const tile = (a, i) => { const b = h('button', { class:'ftile', style:'--i:' + Math.min(i, 19), type:'button', 'aria-label':a.name }, Logo(a), h('b', {}, a.name), isIn(a) ? h('i', {}, '✓') : null); b.onclick = () => { det = a; render(true); }; return b; };
+  const grid = l => l.length ? h('div', { class:'fgrid' }, l.map(tile)) : h('div', { class:'fempty' }, 'Nichts gefunden.');
+  const sh = t => h('h3', { class:'fsh' }, t);
   const instBtn = a => {
-    const lbl = h('em'), bar = h('i'), btn = h('button', { class:'abtn pri', type:'button' }, bar, lbl); let busy = false;
-    const upd = () => { bar.style.width = '0'; lbl.textContent = isIn(a) ? 'Öffnen' : 'Installieren'; };
+    const lbl = h('span', {}), ring = h('i'), btn = h('button', { class:'fplay', type:'button' }, h('div', { class:'fpc' }, ring, playSvg()), lbl); let busy = false;
+    const upd = () => { ring.style.setProperty('--p', '0%'); btn.classList.remove('busy'); lbl.textContent = isIn(a) ? 'App öffnen' : 'Installieren'; };
     btn.onclick = () => {
       if (busy) return;
       if (isIn(a)) { close(); return launchApp(a, null); }
-      busy = true; let p = 0;
+      busy = true; btn.classList.add('busy'); let p = 0;
       const t = setInterval(() => {
-        p = Math.min(100, p + 3 + Math.random() * 9); bar.style.width = p + '%'; lbl.textContent = Math.floor(p) + ' %';
-        if (p >= 100) { clearInterval(t); store.set('apps', [...store.get('apps', []), { name:a.name, installslite:a.installslite }]); busy = false; upd(); window._appsPaint && window._appsPaint(); toast(a.name + ' installiert'); const d = main.querySelector('.adel'); if (d) d.hidden = false; }
+        p = Math.min(100, p + 3 + Math.random() * 9); ring.style.setProperty('--p', p + '%'); lbl.textContent = Math.floor(p) + ' %';
+        if (p >= 100) { clearInterval(t); store.set('apps', [...store.get('apps', []), { name:a.name, installslite:a.installslite }]); busy = false; upd(); window._appsPaint && window._appsPaint(); toast(a.name + ' installiert'); const d = det$.querySelector('.fdel'); if (d) d.hidden = false; }
       }, 120);
     };
     upd(); return btn;
   };
+  const fact = (k, v) => v ? h('div', { class:'ffact' }, h('b', {}, k), h('span', {}, v)) : null;
   const detail = a => {
-    const del = h('button', { class:'abtn adel', type:'button', hidden:!isIn(a) }, h('em', {}, 'Deinstallieren'));
+    const bg = Logo(a); bg.classList.add('fdbg');
+    const del = h('button', { class:'fpill fdel', type:'button', hidden:!isIn(a) }, 'Deinstallieren');
     del.onclick = async () => { if (await askConfirm(a.name + ' deinstallieren?', 'Deinstallieren')) { store.set('apps', store.get('apps', []).filter(x => appKey(x) !== appKey(a))); window._appsPaint && window._appsPaint(); det = null; render(); } };
-    const ib = instBtn(a);
-    setTimeout(() => ib.focus({ preventScroll:true }), 50);
-    return h('div', { class:'adet aglass' }, Logo(a), h('div', {}, h('h2', {}, a.name),
-      h('div', { class:'meta' }, h('span', {}, 'Kostenlos'), a.updated ? h('span', {}, 'Aktualisiert ' + a.updated) : null, isIn(a) ? h('span', {}, 'Installiert') : null),
-      h('p', {}, a.description || ''), h('div', { class:'acts' }, ib, del)));
+    const ib = instBtn(a); setTimeout(() => ib.focus({ preventScroll:true }), 60);
+    const more = cat.filter(x => appKey(x) !== appKey(a));
+    const sc = h('div', { class:'fdsc' },
+      h('h2', {}, a.name),
+      h('div', { class:'frate' }, h('span', { class:'stars' }, '★★★★☆'), h('span', {}, 'Empfohlen')),
+      h('p', { class:'fdesc' }, a.description || ''),
+      h('div', { class:'ffacts' }, fact('Preis:', 'Kostenlos'), fact('Aktualisiert:', a.updated), fact('Status:', isIn(a) ? 'Installiert' : null)),
+      h('div', { class:'fbtns' }, ib, h('div', { class:'fcol' }, del)),
+      more.length ? h('h3', { class:'fsh up' }, 'Kunden kauften auch') : null,
+      more.length ? h('div', { class:'fgrid row' }, more.slice(0, 5).map(tile)) : null);
+    return [bg, h('div', { class:'fdshade' }), sc];
   };
-  function render(keepFocus) {
+  const hint = n => h('div', { class:'fempty' }, n);
+  function hero$() {
     clearInterval(timer);
-    side.querySelectorAll('.xt').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-    main.scrollTop = 0;
-    el.classList.toggle('detail', !!det);
-    if (det) { const more = cat.filter(x => appKey(x) !== appKey(det)); return main.replaceChildren(...[detail(det), more.length ? sh('Das könnte dir auch gefallen', more.length) : null, more.length ? grid(more.slice(0, 12)) : null].filter(Boolean)); }
-    if (tab === 'start') {
-      const feat = cat.slice(0, 5); let i = 0;
-      const slides = feat.map((a, k) => { const l = Logo(a); if (!k) l.classList.add('on'); return l; });
-      const dots = feat.map((a, k) => h('i', { class:k ? '' : 'on' }));
-      const tt = h('b', {}, feat[0] ? feat[0].name : ''), dd = h('span', { class:'hd' }, feat[0] ? feat[0].description || '' : '');
-      const hero = feat.length ? h('button', { class:'ahero', type:'button', 'aria-label':'Empfohlen' }, ...slides, h('div', { class:'ht' }, h('span', { class:'chip' }, 'Empfohlen'), tt, dd, h('span', { class:'cta' }, 'Ansehen')), h('div', { class:'dots' }, ...dots)) : null;
-      if (hero) {
-        hero.onclick = () => { det = feat[i]; render(true); };
-        if (feat.length > 1) timer = setInterval(() => { if (!el.isConnected) return clearInterval(timer); slides[i].classList.remove('on'); dots[i].classList.remove('on'); i = (i + 1) % feat.length; slides[i].classList.add('on'); dots[i].classList.add('on'); tt.textContent = feat[i].name; dd.textContent = feat[i].description || ''; }, 5000);
-      }
-      const ins = cat.filter(isIn), rest = cat.filter(a => !isIn(a));
-      main.replaceChildren(...[hero, ins.length ? sh('Installiert', ins.length) : null, ins.length ? grid(ins.slice(0, 6)) : null, sh('Entdecken', rest.length), grid(rest.slice(0, 12))].filter(Boolean));
-    } else if (tab === 'installed') { const l = installedApps(); main.replaceChildren(sh('Installiert', l.length), grid(l)); }
-    else if (tab === 'discover') main.replaceChildren(sh('Entdecken', cat.length), grid(cat));
-    else {
-      const sqt = h('span', {}), sq = h('div', { class:'asq', tabindex:'0', role:'textbox', 'aria-label':'Suche' }, icon('search'), sqt), res = h('div');
-      const draw = () => { sqt.textContent = q || 'Apps suchen …'; sqt.style.color = q ? '#111' : 'rgba(0,0,0,.45)'; const l = cat.filter(a => !q || a.name.toLowerCase().includes(q.toLowerCase())); res.replaceChildren(grid(l)); };
-      const keys = h('div', { class:'akeys' }, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', '␣', '⌫'].map(k => h('button', { type:'button', onclick:() => { q = k === '⌫' ? q.slice(0, -1) : k === '␣' ? q + ' ' : q + k; draw(); } }, k)));
-      sq.addEventListener('keydown', ev => { if (/^[a-z0-9 ]$/i.test(ev.key)) { q += ev.key; draw(); ev.stopPropagation(); } else if (ev.key === 'Backspace') { q = q.slice(0, -1); draw(); ev.stopPropagation(); } });
+    const feat = cat.slice(0, 5); if (!feat.length) return hero.replaceChildren(h('div', { class:'ftitle' }, 'Appstore'));
+    let i = 0, cur = 0; const bgs = [bgA, bgB];
+    const nm = h('h2', {}), ds = h('p', {}), box = h('div', { class:'fhtxt' }, nm, ds, h('button', { class:'fpill', type:'button' }, 'Mehr dazu'));
+    const dots = feat.map(() => h('i')), dw = h('div', { class:'fdots' }, dots);
+    const logo = h('div', { class:'fhlogo' });
+    const show = (n, first) => {
+      i = n; const nb = bgs[cur ^ 1], ob = bgs[cur]; cur ^= 1;
+      nb.replaceChildren(Logo(feat[n])); nb.classList.add('on'); ob.classList.remove('on');
+      box.classList.remove('in'); void box.offsetWidth; nm.textContent = feat[n].name; ds.textContent = feat[n].description || ''; box.classList.add('in');
+      logo.replaceChildren(Logo(feat[n])); dots.forEach((d, k) => d.classList.toggle('on', k === n));
+    };
+    box.querySelector('button').onclick = () => { det = feat[i]; render(true); };
+    hero.replaceChildren(h('div', { class:'ftitle' }, 'Appstore'), logo, box, dw); show(0, true);
+    if (feat.length > 1) timer = setInterval(() => { if (!el.isConnected) return clearInterval(timer); if (el.classList.contains('detail')) return; show((i + 1) % feat.length); }, 5000);
+  }
+  function render(keep) {
+    tabs.querySelectorAll('.ftab').forEach(b => { b.classList.toggle('on', b.dataset.t === tab && !ctg); b.setAttribute('aria-selected', b.dataset.t === tab); });
+    el.classList.toggle('detail', !!det); el.classList.toggle('compact', tab !== 'start' && !det);
+    if (det) { clearInterval(timer); return det$.replaceChildren(...detail(det)); }
+    det$.replaceChildren(); main.scrollTop = 0;
+    if (tab === 'start') { if (!hero.firstChild || !hero.querySelector('.fhtxt')) hero$(); else if (!timer) hero$(); }
+    else { clearInterval(timer); timer = null; hero.replaceChildren(h('div', { class:'ftitle' }, 'Appstore')); bgA.classList.remove('on'); bgB.classList.remove('on'); }
+    if (tab === 'start') { const ins = cat.filter(isIn), rest = cat.filter(a => !isIn(a)); main.replaceChildren(...[ins.length ? sh('Installiert') : null, ins.length ? grid(ins) : null, ins.length && rest.length ? sh('Entdecken') : null, grid(rest.length || ins.length ? rest : [])].filter(Boolean)); if (!cat.length) main.replaceChildren(hint('Lade Apps …')); }
+    else if (tab === 'installed') { const l = installedApps(); main.replaceChildren(grid(l)); }
+    else if (tab === 'cats') {
+      if (ctg) { const l = cat.filter(a => ctg[1].test((a.name + ' ' + (a.description || '')))); main.replaceChildren(sh(ctg[0]), grid(l)); }
+      else main.replaceChildren(h('div', { class:'fgrid cats' }, CATS.map((c, i) => { const b = h('button', { class:'fcat', type:'button', style:'--i:' + Math.min(i, 19) }, h('span', {}, c[0])); b.onclick = () => { ctg = c; render(); const t = main.querySelector('.ftile'); t && t.focus({ preventScroll:true }); }; return b; })));
+    } else {
+      el.classList.add('compact');
+      const sqt = h('span', {}), sq = h('div', { class:'fsq', tabindex:'0', role:'textbox', 'aria-label':'Suche' }, icon('search'), sqt, h('u')), res = h('div', { class:'fres' });
+      const draw = () => { sqt.textContent = q || 'Apps suchen …'; sq.classList.toggle('empty', !q); res.replaceChildren(q ? grid(cat.filter(a => a.name.toLowerCase().includes(q.toLowerCase()))) : h('div'));  };
+      const K = ['A', 'Ä', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'Ö', 'P', 'Q', 'R', 'S', 'ß', 'T', 'U', 'Ü', 'V', 'W', 'X', 'Y', 'Z', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '␣', '⌫'];
+      const keys = h('div', { class:'fkeys' }, K.map(k => h('button', { type:'button', class:'fkey' + (k.length && '␣⌫'.includes(k) ? ' w' : ''), 'aria-label':k === '␣' ? 'Leerzeichen' : k === '⌫' ? 'Löschen' : k, onclick:() => { q = k === '⌫' ? q.slice(0, -1) : k === '␣' ? q + ' ' : q + k.toLowerCase(); draw(); } }, k)));
+      sq.addEventListener('keydown', ev => { if (ev.key.length === 1 && /[\p{L}\d ]/u.test(ev.key)) { q += ev.key; draw(); ev.stopPropagation(); } else if (ev.key === 'Backspace') { q = q.slice(0, -1); draw(); ev.stopPropagation(); } });
       main.replaceChildren(sq, keys, res); draw();
     }
-    if (!keepFocus && !det) return;
   }
   function close() { clearInterval(timer); el.classList.remove('show'); layerEl = null; setTimeout(() => el.remove(), 300); if (opener && opener.isConnected) opener.focus({ preventScroll:true }); }
-  el._close = (force) => { if (det && !force) { det = null; render(); const t = main.querySelector('.xtile,.ahero'); t && t.focus({ preventScroll:true }); } else close(); };
+  el._close = (force) => { if (det && !force) { det = null; render(); const t = main.querySelector('.ftile') || tabs.querySelector('.on'); t && t.focus({ preventScroll:true }); } else if (ctg && !force) { ctg = null; render(); const t = main.querySelector('.fcat'); t && t.focus({ preventScroll:true }); } else close(); };
   document.body.append(el); layerEl = el; render();
-  zoomOpen(opener, () => { el.classList.add('show'); (side.querySelector('.on') || side.querySelector('.xt')).focus({ preventScroll:true }); });
-  fetchApps().then(l => { cat = l; if (!det) render(); });
+  zoomOpen(opener, () => { el.classList.add('show'); (tabs.querySelector('.on') || tabs.querySelector('.ftab')).focus({ preventScroll:true }); });
+  fetchApps().then(l => { cat = l; if (!det) { timer = null; render(); } });
 }
 
 /* ===== Entwickler: Wireless Debugging (PC-Bridge) =====
@@ -2785,7 +2801,7 @@ function focusEl(el) {
     return;
   }
   if (el.closest('.acc,.hmore')) return;
-  if (el.closest('.astore')) { el.scrollIntoView({ block:'center', behavior:'smooth' }); return; }
+  if (el.closest('.astore,.fstore')) { el.scrollIntoView({ block:'center', behavior:'smooth' }); return; }
   if (el.closest('.happs')) { if (window.scrollY > 2) window.scrollTo({ top:0, behavior:'smooth' }); const r = el.parentElement; r.scrollTo({ left:el.offsetLeft - r.offsetLeft - 10, behavior:'smooth' }); return; }
   if (document.body.classList.contains('home') && el.closest('.hero,.hglass')) {
     const gl = el.closest('.hglass');
@@ -2960,7 +2976,7 @@ function goHomeNow() {
   if (appSearch) closeAppSearch(true);
   if (appWin) closeApp();
   if (layerEl && layerEl._close) layerEl._close(true);
-  document.querySelectorAll('.astore,.aset').forEach(e => e._close && e._close(true));
+  document.querySelectorAll('.astore,.fstore,.aset').forEach(e => e._close && e._close(true));
   const already = !location.hash || location.hash === '#/';
   if (!already) location.hash = '#/';
   else {
