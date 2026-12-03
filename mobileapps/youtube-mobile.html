@@ -18,8 +18,14 @@ svg{fill:currentColor;width:24px;height:24px;flex:none}
 .ib{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
 .ib:active{background:rgba(255,255,255,.12)}
 
-#top{position:fixed;top:0;left:0;right:0;z-index:10;background:var(--bg);padding-top:var(--sa);transition:transform .3s cubic-bezier(.22,.8,.2,1)}
-#top.hide{transform:translateY(-110%)}
+#top{position:fixed;top:0;left:0;right:0;z-index:10;padding-top:var(--sa)}
+#top::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);opacity:1;transition:opacity .5s cubic-bezier(.3,.7,.2,1) .05s}
+#hd,#tabs{--e:cubic-bezier(.25,.8,.25,1);transition:opacity .42s var(--e),transform .5s var(--e),filter .5s var(--e);will-change:opacity,transform,filter}
+#hd{transition-delay:.04s}
+#top.hide{pointer-events:none}
+#top.hide::before{opacity:0;transition-delay:0s}
+#top.hide #tabs{opacity:0;transform:translateY(-16px) scale(.98);filter:blur(12px)}
+#top.hide #hd{opacity:0;transform:translateY(-12px) scale(.985);filter:blur(10px);transition-delay:.07s}
 #hd{height:56px;display:flex;align-items:center;padding:0 4px 0 12px}
 .logo{display:flex;align-items:center;gap:3px;flex:1}
 .logo svg{width:30px;height:21px}
@@ -37,14 +43,14 @@ body.m #main{padding-bottom:calc(200px + var(--sb))}
 @keyframes tabIn{from{opacity:0;transform:translateX(18px)}}
 
 /* Floating Liquid-Glass-Navbar */
-#bn{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(14px + var(--sb));z-index:30;width:204px;height:60px;border-radius:30px;--blur:9.5px;--film:.5;--act:.26;--edge:.55;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .4s cubic-bezier(.22,.8,.2,1)}
-#bn.hide{transform:translateY(calc(100% + 40px))}
+#bn{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(14px + var(--sb));z-index:30;width:204px;height:60px;border-radius:30px;--blur:9.5px;--film:.5;--act:.26;--edge:.55;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .55s cubic-bezier(.25,.8,.25,1),opacity .4s cubic-bezier(.25,.8,.25,1),filter .5s cubic-bezier(.25,.8,.25,1)}
+#bn.hide{transform:translateY(calc(100% + 40px)) scale(.94);opacity:0;filter:blur(10px);pointer-events:none}
 #bn .lg{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:rgba(255,255,255,calc(var(--film)*.1));-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05);backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05);box-shadow:0 8px 24px rgba(0,0,0,.28)}
 #bn .lg::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,var(--edge)),rgba(255,255,255,calc(var(--edge)*.15)) 38%,rgba(255,255,255,calc(var(--edge)*.15)) 62%,rgba(255,255,255,calc(var(--edge)*.8)));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 #bn.lg-on .lg{-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05) url(#lgf);backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05) url(#lgf)}
-#bn .nbt{position:absolute;z-index:1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;pointer-events:none;background:rgba(255,255,255,var(--act));box-shadow:inset 0 0 0 1px rgba(255,255,255,calc(var(--edge)*.3));transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .2s}
+#bn .nbt{position:absolute;z-index:1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;pointer-events:none;background:rgba(255,255,255,var(--act));box-shadow:inset 0 0 0 1px rgba(255,255,255,calc(var(--edge)*.3));transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .15s}
 #bn[data-sel=you] .nbt{transform:translateX(100%)}
-#bn.press .nbt{opacity:0}
+#bn.press .nbt{opacity:0;transition:none}
 #bnb{position:relative;z-index:2;display:flex;height:100%;padding:0 4px}
 #bnb button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:rgba(255,255,255,.6);transition:color .25s}
 #bnb button.on{color:#fff}
@@ -54,10 +60,8 @@ body.m #main{padding-bottom:calc(200px + var(--sb))}
 .me-av svg{width:15px;height:15px;color:#ccc}
 #bnb .on .me-av{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
 /* Lupe: erscheint beim Drücken/Ziehen, bricht und vergrößert den Inhalt darunter */
-#lens{position:absolute;z-index:3;left:0;top:50%;width:112px;height:74px;margin-top:-37px;border-radius:37px;pointer-events:none;translate:var(--lx,0) 0;scale:.7;opacity:0;background:rgba(255,255,255,.02);-webkit-backdrop-filter:brightness(1.04);backdrop-filter:brightness(1.04);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.14);transition:translate .4s cubic-bezier(.3,1.2,.5,1),scale .35s cubic-bezier(.3,1.3,.5,1),opacity .16s}
+#lens{position:absolute;z-index:3;left:0;top:50%;width:112px;height:74px;margin-top:-37px;border-radius:37px;pointer-events:none;opacity:0;transform:translate3d(0,0,0) scale(.7);will-change:transform,opacity;background:rgba(255,255,255,.02);-webkit-backdrop-filter:brightness(1.04);backdrop-filter:brightness(1.04);box-shadow:0 calc(8px + var(--sp,0)*6px) 24px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,calc(.14 + var(--sp,0)*.2)),inset 0 2px 5px rgba(255,255,255,.16),inset 0 -3px 7px rgba(255,255,255,.05)}
 #bn.lg-on #lens{-webkit-backdrop-filter:url(#lgl) saturate(1.1) brightness(1.04);backdrop-filter:url(#lgl) saturate(1.1) brightness(1.04)}
-#bn.press #lens{scale:1;opacity:1}
-#bn.drag #lens{transition:scale .35s cubic-bezier(.3,1.3,.5,1),opacity .16s}
 
 /* Karten */
 .vc{display:block;cursor:pointer;margin-bottom:18px}
@@ -799,31 +803,66 @@ window.addEventListener('pagehide', () => saveProg(true));
   build();
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
 
-  // Drücken & Ziehen: Lupe erscheint, folgt dem Finger, rastet beim Loslassen auf dem Tab ein
-  let down = false, moved = 0, sx = 0, idx = 0, t1;
+  // Drücken & Ziehen: Lupe verhält sich wie ein Wassertropfen (Federn, Trägheit, Dehnung nach Geschwindigkeit, Nachschwingen)
   const geo = () => { const r = nav.getBoundingClientRect(), tw = (r.width - 10) / IDS.length; return { r, tw }; };
   const center = i => { const { tw } = geo(); return 5 + tw * (i + .5); };
-  const place = cx => nav.style.setProperty('--lx', (cx - lens.offsetWidth / 2) + 'px');
   const pick = x => { const { r, tw } = geo(); return Math.max(0, Math.min(IDS.length - 1, Math.floor((x - r.left - 5) / tw))); };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Zustände: x/v = Position & Tempo, st/sv = Dehnung (negativ = gestaucht), p/pv = Auftauch-Größe
+  const P = { x:0, v:0, tx:0, st:0, sv:0, p:0, pv:0 };
+  let down = false, pressed = false, moved = 0, sx = 0, idx = 0, t1, raf = 0, last = 0, hap = 0;
+  const K = 420, C = 26;      // Position: leicht unterdämpft -> kleines Überschwingen
+  const KS = 260, CS = 9;     // Form: stark unterdämpft -> Tropfen wabbelt nach
+  const KP = 300, CP = 17;    // Auftauchen: poppt mit Überschwingen auf
+  function step(dt) {
+    const a = -K * (P.x - P.tx) - C * P.v; P.v += a * dt; P.x += P.v * dt;
+    const target = clamp(Math.abs(P.v) / 2200, 0, .55);
+    P.sv += (-KS * (P.st - target) - CS * P.sv) * dt; P.st += P.sv * dt;
+    P.pv += (-KP * (P.p - (pressed ? 1 : 0)) - CP * P.pv) * dt; P.p += P.pv * dt;
+  }
+  function draw() {
+    const lw = lens.offsetWidth, base = .7 + .3 * clamp(P.p, 0, 1.25), st = clamp(P.st, -.25, .7);
+    const sxs = base * (1 + st), sys = base * (1 - st * .45);
+    const skew = clamp(-P.v / 260, -10, 10), lift = -3 * clamp(P.p, 0, 1) - Math.abs(st) * 2;
+    lens.style.transform = 'translate3d(' + (P.x - lw / 2).toFixed(2) + 'px,' + lift.toFixed(2) + 'px,0) scale(' + sxs.toFixed(4) + ',' + sys.toFixed(4) + ') skewX(' + skew.toFixed(2) + 'deg)';
+    lens.style.opacity = clamp(P.p * 1.6, 0, 1).toFixed(3);
+    lens.style.setProperty('--sp', clamp(Math.abs(P.v) / 1600, 0, 1).toFixed(3));
+  }
+  function loop(t) {
+    const dt = Math.min(.034, (t - last) / 1000 || .016); last = t;
+    const n = Math.ceil(dt / .008); for (let i = 0; i < n; i++) step(dt / n);
+    draw();
+    if (!pressed && !down && P.p < .08 && nav.classList.contains('press')) { nav.classList.remove('press'); popPill(); }
+    const rest = !down && Math.abs(P.x - P.tx) < .05 && Math.abs(P.v) < .5 && Math.abs(P.st) < .003 && Math.abs(P.sv) < .05 && Math.abs(P.p - (pressed ? 1 : 0)) < .003 && Math.abs(P.pv) < .05;
+    if (rest) { raf = 0; if (!pressed) { P.p = 0; draw(); } return; }
+    raf = requestAnimationFrame(loop);
+  }
+  const popPill = () => { const el = nav.querySelector('.nbt'); if (el && el.animate) el.animate([{ scale:'.84' }, { scale:'1.09', offset:.4 }, { scale:'.97', offset:.7 }, { scale:'1' }], { duration:520, easing:'cubic-bezier(.3,.9,.4,1)' }); };
+  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   nav.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
-    down = true; moved = 0; sx = e.clientX; clearTimeout(t1);
+    down = true; pressed = true; moved = 0; sx = e.clientX; clearTimeout(t1);
     try { nav.setPointerCapture(e.pointerId); } catch (_) {}
-    idx = pick(e.clientX); place(center(idx)); nav.classList.remove('drag'); nav.classList.add('press');
+    idx = pick(e.clientX);
+    if (P.p < .05) { P.x = P.tx = center(idx); P.v = 0; P.st = 0; P.sv = 0; P.p = 0; P.pv = 0; }
+    else P.tx = center(idx);
+    nav.classList.add('press'); kick();
   });
   nav.addEventListener('pointermove', e => {
     if (!down) return;
     moved = Math.max(moved, Math.abs(e.clientX - sx));
     if (moved > 4) {
-      nav.classList.add('drag');
-      const { r } = geo(), lw = lens.offsetWidth, cx = Math.max(lw / 2 - 10, Math.min(r.width - lw / 2 + 10, e.clientX - r.left));
-      place(cx); idx = pick(e.clientX);
+      const { r } = geo(), lw = lens.offsetWidth;
+      P.tx = clamp(e.clientX - r.left, lw / 2 - 10, r.width - lw / 2 + 10);
+      const ni = pick(e.clientX);
+      if (ni !== idx) { idx = ni; if (navigator.vibrate && performance.now() - hap > 60) { hap = performance.now(); try { navigator.vibrate(6); } catch (_) {} } }
+      kick();
     }
   });
   const end = cancel => {
     if (!down) return; down = false;
-    nav.classList.remove('drag'); place(center(idx));
-    t1 = setTimeout(() => nav.classList.remove('press'), 160);
+    P.tx = center(idx); kick();
+    t1 = setTimeout(() => { pressed = false; kick(); }, 140);
     if (!cancel) setTab(IDS[idx]);
   };
   nav.addEventListener('pointerup', () => end(false));
