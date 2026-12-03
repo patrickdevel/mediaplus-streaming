@@ -845,7 +845,7 @@ body.overlay #bnav{z-index:80}
 .abtn em{position:relative;font-style:normal}
 .asq{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid var(--border,rgba(128,128,128,.3));background:var(--bg-2);color:var(--fg);font-size:16px;margin-bottom:8px}
 .aempty{padding:40px 0;text-align:center;color:var(--fg-3)}
-.awin{position:fixed;inset:0;z-index:130;background:#000;opacity:0;transform:scale(.15);border-radius:30px;overflow:hidden;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s,border-radius .38s}
+.awin{position:fixed;inset:0;z-index:130;background:#000;opacity:0;transform:scale(.15);border-radius:30px;overflow:hidden;transition:transform .45s cubic-bezier(.2,.9,.25,1),transform-origin .45s cubic-bezier(.2,.9,.25,1),opacity .25s,border-radius .45s,filter .45s,box-shadow .45s}
 .awin.full{opacity:1;transform:none;border-radius:0}
 .awin iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .asplash{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .35s;z-index:2}
@@ -865,6 +865,23 @@ body.overlay #bnav{z-index:80}
 .atut p{margin:8px 0 0;font-size:15px;line-height:1.45;color:rgba(255,255,255,.82);max-width:300px}
 .atut .ok{border:0;border-radius:16px;padding:14px 44px;font-size:16px;font-weight:600;background:#fff;color:#000}
 .a3{position:absolute;left:0;right:0;bottom:0;height:26px;z-index:3;background:transparent}
+
+/* ===== App im Hintergrund: winziges, abgedunkeltes Fenster am rechten Rand + Strich fürs seitliche Menü ===== */
+.awin.bg,.awin.full.bg{transform:scale(.2);transform-origin:100% 62%;border-radius:70px;filter:brightness(.24) saturate(.6);box-shadow:0 0 0 7px rgba(255,255,255,.22);cursor:pointer}
+.awin.bg>*{pointer-events:none}
+.abgh{position:fixed;right:0;top:59.6vh;top:59.6dvh;width:32px;height:130px;margin-top:-65px;z-index:131;touch-action:none;opacity:0;pointer-events:none;transition:opacity .35s}
+.abgh.on{opacity:1;pointer-events:auto}
+.abgh i{position:absolute;right:5px;top:50%;width:5px;height:64px;margin-top:-32px;border-radius:99px;background:rgba(236,236,240,.95);box-shadow:0 1px 6px rgba(0,0,0,.55);transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.abgh.p i{transform:scale(1.9,1.2)}
+.abgs{position:fixed;inset:0;z-index:132;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+.abgs.on{opacity:1;pointer-events:auto}
+.abgm{position:fixed;right:10px;top:50%;width:min(78vw,300px);z-index:133;display:flex;align-items:stretch;padding:8px 8px 8px 0;border-radius:24px;background:rgba(28,28,32,.94);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.16);color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.5);transform:translate(calc(100% + 40px),-50%);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.abgm.on{transform:translate(0,-50%)}
+.abgm.drag,.abgs.drag{transition:none}
+.abgg{flex:none;width:26px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.abgg i{width:5px;height:56px;border-radius:99px;background:rgba(236,236,240,.85);transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.abgg.p i{transform:scale(1.8,1.15)}
+.abgc{flex:1;min-width:0}
 
 .astore .atut{z-index:9}
 .ahz{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 32px);z-index:5;touch-action:none}
@@ -1417,7 +1434,7 @@ function addPull(host, title, items, tf) {
   wake();
 }
 function openStore(opener) {
-  if (storeEl || appWin) return;
+  if (storeEl || (appWin && !appWin._bg)) return;
   let cat = store.get('appcat', APPS_FALLBACK), tab = 'start', det = null, q = '';
   const isIn = a => store.get('apps', []).some(x => appKey(x) === appKey(a));
   const body = h('div', { class:'ast-main' });
@@ -1488,20 +1505,21 @@ function showTut(host, key, title, text) {
   host.append(tut); requestAnimationFrame(() => requestAnimationFrame(() => tut.classList.add('on')));
 }
 function launchApp(a, from, fromStore) {
-  if (appWin) return;
+  if (appWin) { if (!appWin._bg) return; if (appWin._key === a.installslite) { appWin._restore(); return; } appWin._kill(); }
   const win = h('div', { class:'awin' });
   const sp = h('div', { class:'asplash' }, Logo(a), h('div', { class:'asp' }));
   const fr = h('iframe', { title:a.name, allow:'autoplay; fullscreen; encrypted-media; clipboard-write', src:a.installslite });
   /* 3-Finger-Geste: schmale Fangleiste unten (funktioniert auch bei fremden Domains) */
   const strip = h('div', { class:'a3' });
-  const tf = ev => { if (win.querySelector('.atut')) return; if (ev.touches && ev.touches.length >= 3) { ev.preventDefault(); closeTop(); } };
+  let bg = false;
+  const tf = ev => { if (bg || win.querySelector('.atut')) return; if (ev.touches && ev.touches.length >= 3) { ev.preventDefault(); closeTop(); } };
   [strip, sp].forEach(n => n.addEventListener('touchstart', tf, { passive:false }));
   win.append(fr, sp, strip);
   const hd = h('i', { class:'ahd' }), hz = h('div', { class:'ahz' }, hd), scr = h('div', { class:'atsc' });
   const mkb = (l, fn, c) => { const b = h('button', { class:'osb' + (c ? ' ' + c : ''), type:'button' }, l); b.onclick = fn; return b; };
   const grip = h('div', { class:'atgrip' }, h('i'));
   const mn = h('div', { class:'atmenu' }, h('div', { class:'ost' }, a.name),
-    mkb('Neu laden', () => { closeM(); fr.src = a.installslite; }), mkb('App schließen', () => { closeM(); closeTop(); }, 'danger'), mkb('Abbrechen', () => closeM(), 'cancel'), grip);
+    mkb('Neu laden', () => { closeM(); fr.src = a.installslite; }), mkb('In den Hintergrund', () => { closeM(); setTimeout(toBg, 160); }), mkb('App schließen', () => { closeM(); closeTop(); }, 'danger'), mkb('Abbrechen', () => closeM(), 'cancel'), grip);
   win.append(hz, scr, mn);
   let hideT = 0, mOpen = false, y0 = 0, dy = 0, drag = false;
   const wake = () => { hd.classList.remove('h'); clearTimeout(hideT); hideT = setTimeout(() => { if (!drag && !mOpen) hd.classList.add('h'); }, 5000); };
@@ -1519,7 +1537,38 @@ function launchApp(a, from, fromStore) {
   wake();
   showTut(win, 'touchTut', 'So schließt du Apps', 'Tippe mit 3 Fingern gleichzeitig auf den Bildschirm, um die App zu schließen.');
   if (from && from.isConnected) { const r = from.getBoundingClientRect(); win.style.transformOrigin = (r.left + r.width / 2) + 'px ' + (r.top + r.height / 2) + 'px'; }
-  const closeApp = () => { clearTimeout(hideT); appWin = null; win.classList.remove('full'); setTimeout(() => win.remove(), 350); document.removeEventListener('touchstart', tf, true); };
+  const closeApp = () => { clearTimeout(hideT); appWin = null; bg = false; win._bg = false; win.classList.remove('full'); setTimeout(() => win.remove(), 450); [bgh, bgs, bgm].forEach(n => { n.classList.remove('on'); setTimeout(() => n.remove(), 400); }); document.removeEventListener('touchstart', tf, true); };
+  /* ---- In den Hintergrund: Fenster schrumpft an den rechten Rand, Ton läuft weiter (iframe bleibt geladen) ---- */
+  const bgh = h('div', { class:'abgh' }, h('i')), bgs = h('div', { class:'abgs' });
+  const bgg = h('div', { class:'abgg' }, h('i'));
+  const bgm = h('div', { class:'abgm' }, bgg, h('div', { class:'abgc' }, h('div', { class:'ost' }, a.name + ' · läuft im Hintergrund'),
+    mkb('App öffnen', () => { bgSet(false); fromBg(); }), mkb('Neu laden', () => { bgSet(false); fr.src = a.installslite; }),
+    mkb('App schließen', () => { bgSet(false); closeApp(); }, 'danger'), mkb('Abbrechen', () => bgSet(false), 'cancel')));
+  document.body.append(bgh, bgs, bgm);
+  const bgW = () => bgm.offsetWidth + 40;
+  function bgSet(open) { bgm.classList.toggle('on', open); bgs.classList.toggle('on', open); bgh.classList.toggle('on', bg && !open); }
+  function toBg() {
+    if (bg || appWin !== win) return;
+    if (layers[layers.length - 1] === closeApp) { layers.pop(); skipPop++; history.back(); }   /* Zurück-Taste gehört wieder der Seite dahinter */
+    bg = true; win._bg = true; clearTimeout(hideT); closeM(); win.classList.add('bg'); bgSet(false);
+  }
+  function fromBg() {
+    if (!bg) return;
+    bg = false; win._bg = false; bgSet(false); win.classList.remove('bg'); pushLayer(closeApp); wake();
+  }
+  win._key = a.installslite; win._restore = fromBg; win._kill = closeApp;
+  win.addEventListener('click', () => { if (bg) fromBg(); });
+  bgs.onclick = () => bgSet(false);
+  let bx0 = 0, bdx = 0, bd = false;
+  bgh.addEventListener('pointerdown', ev => { bd = true; bx0 = ev.clientX; bdx = 0; try { bgh.setPointerCapture(ev.pointerId); } catch {} bgh.classList.add('p'); bgm.classList.add('drag'); bgs.classList.add('drag'); bgm.style.transform = 'translate(' + bgW() + 'px,-50%)'; });
+  bgh.addEventListener('pointermove', ev => { if (!bd) return; bdx = Math.max(0, bx0 - ev.clientX); const m = bgW(); bgm.style.transform = 'translate(' + (m - Math.min(bdx, m)) + 'px,-50%)'; bgs.style.opacity = Math.min(1, bdx / m); });
+  const bu = () => { if (!bd) return; bd = false; bgh.classList.remove('p'); bgm.classList.remove('drag'); bgs.classList.remove('drag'); bgm.style.transform = ''; bgs.style.opacity = ''; bgSet(bdx > 30 || bdx < 6); };
+  bgh.addEventListener('pointerup', bu); bgh.addEventListener('pointercancel', bu);
+  let gx0 = 0, gdx = 0, gd = false;
+  bgg.addEventListener('pointerdown', ev => { gd = true; gx0 = ev.clientX; gdx = 0; try { bgg.setPointerCapture(ev.pointerId); } catch {} bgg.classList.add('p'); bgm.classList.add('drag'); bgs.classList.add('drag'); });
+  bgg.addEventListener('pointermove', ev => { if (!gd) return; gdx = Math.max(0, ev.clientX - gx0); const m = bgW(); bgm.style.transform = 'translate(' + Math.min(gdx, m) + 'px,-50%)'; bgs.style.opacity = Math.max(0, 1 - gdx / m); });
+  const gu = () => { if (!gd) return; gd = false; bgg.classList.remove('p'); bgm.classList.remove('drag'); bgs.classList.remove('drag'); bgm.style.transform = ''; bgs.style.opacity = ''; bgSet(!(gdx > 40)); };
+  bgg.addEventListener('pointerup', gu); bgg.addEventListener('pointercancel', gu);
   document.body.append(win); appWin = win;
   if (fromStore && storeEl) { const s = storeEl; storeEl = null; document.dispatchEvent(new Event('mp-store-hide')); s.classList.remove('show'); setTimeout(() => s.remove(), 300); layers[layers.length - 1] = closeApp; }
   else pushLayer(closeApp);
