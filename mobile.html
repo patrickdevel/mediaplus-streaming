@@ -883,6 +883,45 @@ body.overlay #bnav{z-index:80}
 .abgg.p i{transform:scale(1.8,1.15)}
 .abgc{flex:1;min-width:0}
 
+/* ===== Sprach-Overlay im Siri-Look ===== */
+.vo{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 24px calc(28px + env(safe-area-inset-bottom,0px));background:rgba(0,4,16,.62);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);color:#fff;opacity:0;transition:opacity .35s;touch-action:none}
+.vo.on{opacity:1}
+.vgw{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.vo.on .vgw{opacity:1}
+.vg{position:absolute;inset:0;padding:7px;border-radius:0;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.vg::before{content:'';position:absolute;left:50%;top:50%;width:230vmax;height:230vmax;margin:-115vmax 0 0 -115vmax;background:conic-gradient(#00e5ff,#00caff,#1f6bff,#0a3fd1,#1f6bff,#00caff,#7df3ff,#00e5ff);animation:vspin 5s linear infinite}
+.vo.err .vg::before{background:conic-gradient(#ff453a,#ff8a65,#ff453a,#7a1c16,#ff453a)}
+.vo.done .vg::before{animation-duration:1.6s}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.vmid{flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;min-height:0}
+.vst{font-size:15px;font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.62)}
+.vtx{font-size:clamp(26px,7.4vw,38px);font-weight:700;line-height:1.2;letter-spacing:-.01em;word-break:break-word;max-height:55dvh;overflow:hidden;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.vtx.ph{color:rgba(255,255,255,.34)}
+.vtx b{font-weight:700;color:rgba(255,255,255,.55)}
+.vorb{position:relative;flex:none;width:92px;height:92px;margin-bottom:26px;border-radius:50%;display:grid;place-items:center}
+.vorb::before,.vorb::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#00e5ff,#00caff,#1f6bff,#0a3fd1,#1f6bff,#00caff,#7df3ff,#00e5ff);animation:vspin 3.2s linear infinite}
+.vorb::after{filter:blur(18px);opacity:.85;animation-duration:2.4s;animation-direction:reverse}
+.vorb i{position:absolute;inset:7px;border-radius:50%;background:rgba(8,8,14,.78);z-index:1;display:grid;place-items:center}
+.vorb svg{position:relative;width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.vo.on.live .vorb{animation:vbeat 1.5s ease-in-out infinite}
+@keyframes vbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+.vo.err .vorb::before,.vo.err .vorb::after{background:conic-gradient(#ff453a,#ff8a65,#ff453a)}
+.vbtns{display:flex;gap:12px;width:100%;max-width:420px}
+.vbtns button{flex:1;border:0;border-radius:999px;padding:15px 20px;font-size:16px;font-weight:600;background:rgba(255,255,255,.14);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.vbtns button:active{background:rgba(255,255,255,.28)}
+.vbtns button.pri{background:#fff;color:#000}
+.vbtns button[hidden]{display:none}
+.vo.ok .vst{color:#7df3ff}
+.vmicw{position:relative;display:block;width:100%}
+.vmicw>input{padding-right:48px!important}
+.vmic{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vmic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vmic:active{background:rgba(128,128,128,.22)}
+.vmicw>.vmic{position:absolute;right:4px;top:50%;margin-top:-20px}
+.vmicw>input{margin:0!important}
+.vmicw:has(>.lvsearch){margin:10px 0 4px}
+.vmicw:has(>.asq){margin-bottom:8px}
+
 .astore .atut{z-index:9}
 .ahz{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 32px);z-index:5;touch-action:none}
 .ahd{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:88px;height:5px;margin-left:-44px;border-radius:99px;background:rgba(236,236,240,.92);box-shadow:0 1px 6px rgba(0,0,0,.45);transition:opacity .5s,transform .22s cubic-bezier(.34,1.56,.64,1)}
@@ -1090,6 +1129,61 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
 }
+
+/* Sprach-Overlay (Siri-Look): zeigt live, was du sagst – ersetzt die Toasts bei allen Spracheingaben */
+let voiceEl = null;
+function voiceInput({ doneText = 'Wird gesucht …', okText = '', onDone } = {}) {
+  if (voiceEl) return;
+  const SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const tx = h('div', { class:'vtx ph' }, ''), st = h('div', { class:'vst' }, 'Ich höre zu …');
+  const micI = '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>';
+  const orb = h('div', { class:'vorb' }, h('i', {})); orb.firstChild.innerHTML = micI;
+  const cancel = h('button', { type:'button' }, 'Abbrechen'), again = h('button', { type:'button', class:'pri', hidden:true }, 'Nochmal');
+  const gl = h('div', { class:'vgw' }, h('div', { class:'vg' }));
+  const el = h('div', { class:'vo live' }, gl, h('div', { class:'vmid' }, st, tx), orb, h('div', { class:'vbtns' }, cancel, again));
+  voiceEl = el; document.body.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  let r = null, finalT = '', closed = false, failed = false;
+  const close = () => { if (closed) return; closed = true; try { r && r.abort(); } catch {} voiceEl = null; el.classList.remove('on'); setTimeout(() => el.remove(), 380); };
+  const fail = msg => { failed = true; el.classList.remove('live', 'done'); el.classList.add('err'); st.textContent = msg; if (!tx.textContent) { tx.textContent = ' '; } again.hidden = false; };
+  const run = () => {
+    failed = false; finalT = ''; el.classList.remove('err', 'done'); el.classList.add('live'); again.hidden = true;
+    st.textContent = 'Ich höre zu …'; tx.textContent = 'Sag etwas …'; tx.className = 'vtx ph';
+    try {
+      r = new SRx(); r.lang = 'de-DE'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+      r.onresult = ev => {
+        let fin = '', tmp = '';
+        for (let i = 0; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += t; else tmp += t; }
+        const all = (fin + tmp).trim(); if (!all) return;
+        finalT = fin.trim(); tx.className = 'vtx'; tx.textContent = ''; tx.append(fin, h('b', {}, tmp));
+      };
+      r.onerror = ev => { const c = ev && ev.error; if (c === 'no-speech' || c === 'aborted') return; failed = true; fail(c === 'not-allowed' || c === 'service-not-allowed' ? 'Mikrofon-Zugriff nicht erlaubt' : 'Spracheingabe nicht möglich'); tx.textContent = ''; };
+      r.onend = () => {
+        if (closed || failed) return;
+        const v = finalT || tx.textContent.trim();
+        if (!v || tx.classList.contains('ph')) { fail('Ich habe nichts verstanden'); tx.textContent = ''; return; }
+        el.classList.remove('live'); el.classList.add('done'); st.textContent = doneText; tx.className = 'vtx'; tx.textContent = v;
+        setTimeout(() => {
+          if (closed) return;
+          let res; try { res = onDone && onDone(v); } catch { res = null; }
+          if (res && typeof res.then === 'function') res.then(() => { if (closed) return; st.textContent = okText || 'Fertig'; el.classList.add('ok'); setTimeout(close, 900); }, e => { if (closed) return; fail((e && e.userMsg) || 'Senden fehlgeschlagen'); tx.textContent = v; });
+          else close();
+        }, 750);
+      };
+      r.start();
+    } catch { fail('Spracheingabe nicht möglich'); tx.textContent = ''; }
+  };
+  cancel.onclick = close; again.onclick = run;
+  if (!SRx) { fail('Sprachsuche wird hier nicht unterstützt'); tx.textContent = ''; again.hidden = true; return; }
+  run();
+}
+const hasSR = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+function micBtn(opts) {
+  if (!hasSR()) return null;
+  const b = h('button', { class:'vmic', type:'button', 'aria-label':'Spracheingabe', title:'Spracheingabe', onclick:ev => { ev.preventDefault(); ev.stopPropagation(); voiceInput(opts); } });
+  b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>';
+  return b;
+}
+function withMic(inp, opts) { const m = micBtn(opts); return m ? h('div', { class:'vmicw' }, inp, m) : inp; }
 const slim = e => ({ id:e.id, channel:e.channel, topic:e.topic, title:e.title, description:(e.description || '').slice(0, 600),
   timestamp:e.timestamp, duration:e.duration, url_website:e.url_website, url_subtitle:e.url_subtitle,
   url_video:e.url_video, url_video_low:e.url_video_low, url_video_hd:e.url_video_hd });
@@ -1481,7 +1575,7 @@ function openStore(opener) {
     else {
       const res = h('div'), inp = h('input', { class:'asq', type:'search', placeholder:'Apps suchen …', value:q, autocomplete:'off' });
       const draw = () => res.replaceChildren(grid(cat.filter(a => !q || a.name.toLowerCase().includes(q.toLowerCase()))));
-      inp.addEventListener('input', () => { q = inp.value; draw(); }); body.replaceChildren(inp, res); draw();
+      inp.addEventListener('input', () => { q = inp.value; draw(); }); body.replaceChildren(withMic(inp, { doneText:'Apps werden gesucht …', onDone:v => { inp.value = v; q = v; draw(); } }), res); draw();
     }
   }
   const close = () => { el.classList.remove('show'); storeEl = null; setTimeout(() => el.remove(), 300); document.removeEventListener('touchstart', tf3, true); };
@@ -2141,11 +2235,11 @@ function Songs(arg) {
     return;
   }
   const inp = h('input', { class:'sinp', type:'search', placeholder:'Song oder Künstler suchen …', 'aria-label':'Songsuche', enterkeyhint:'search', autocomplete:'off', value:q });
-  wrap.append(h('form', { class:'ssearch', onsubmit:ev => {
+  wrap.append(h('form', { class:'ssearch', id:'songForm', onsubmit:ev => {
     ev.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.blur();
     const target = /^https?:\/\/([\w-]+\.)?soundcloud\.com\//i.test(v) ? '#/song/' + encodeURIComponent(v) : '#/songs/q/' + encodeURIComponent(v);
     if (location.hash === target) route(); else location.hash = target;
-  } }, inp, h('button', { class:'btn primary', type:'submit', 'aria-label':'Suchen' }, icon('search'), 'Suchen')), host);
+  } }, inp, micBtn({ doneText:'Suche nach Songs …', onDone:v => { inp.value = v; const f = inp.closest('form'); f && f.requestSubmit(); } }), h('button', { class:'btn primary', type:'submit', 'aria-label':'Suchen' }, icon('search'), 'Suchen')), host);
   if (!q) {
     const rec = h('div', { class:'slist' });
     host.append(h('p', { style:'color:var(--fg-3);font-size:13px' }, 'Suche nach Songs oder Künstlern – oder füge einen SoundCloud-Link ein.'), h('h2', { class:'rowh' }, 'Empfehlungen für dich'), rec);
@@ -2694,7 +2788,8 @@ const PLUS = (() => {
     const badge = h('span', { class:'lvbadge' }, 'LIVE');
     function setBadge(st) { badge.className = 'lvbadge ' + st; badge.textContent = st === 'err' ? 'OFFLINE' : st === 'load' ? 'LÄDT' : 'LIVE'; }
     const tabs = h('div', { class:'lvtabs' }), grid = h('div', { class:'lvgrid' });
-    const search = h('input', { class:'lvsearch', type:'search', placeholder:'Sender suchen …', oninput:e => { q = e.target.value.trim().toLowerCase(); paint(); } });
+    const searchInp = h('input', { class:'lvsearch', type:'search', placeholder:'Sender suchen …', oninput:e => { q = e.target.value.trim().toLowerCase(); paint(); } });
+    const search = withMic(searchInp, { doneText:'Sender werden gesucht …', onDone:v => { searchInp.value = v; q = v.trim().toLowerCase(); paint(); } });
     const ini = n => n.replace(/[^A-Za-z0-9+]/g, '').slice(0, 4).toUpperCase();
     function paint() {
       const gs = ['Alle', ...new Set(LIVE.map(c => c.g))];
@@ -3205,10 +3300,7 @@ const PLUS = (() => {
 
     /* Sprachsuche */
     const SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const voice = () => {
-      if (!SRc) return toast('Sprachsuche wird hier nicht unterstützt');
-      try { const r = new SRc(); r.lang = 'de-DE'; r.onresult = ev => { const v = ev.results[0][0].transcript; if (v) send({ t:'q', v }); }; r.onerror = () => toast('Sprachsuche nicht möglich'); r.start(); toast('Sprich jetzt …'); } catch { toast('Sprachsuche nicht möglich'); }
-    };
+    const voice = () => voiceInput({ doneText:'Wird am TV gesucht …', okText:'Suche am TV gestartet', onDone:v => { if (navigator.vibrate) navigator.vibrate(10); return sendMsg({ t:'q', v }).then(() => {}, e => { throw { userMsg: String(e && e.message) === '429' ? 'ntfy-Limit erreicht – kurz warten' : 'Senden fehlgeschlagen' }; }); } });
 
     /* Steuerkreuz (SVG) mit Eck-Tasten */
     const dpw = h('div', { class:'dpw' },
@@ -3449,7 +3541,8 @@ const PLUS = (() => {
     const inp = h('input', { class:'pick', type:'search', placeholder:'Am TV suchen …', 'aria-label':'Suchbegriff für den TV', enterkeyhint:'send', style:'width:100%;max-width:40em' });
     const go = () => { const v = inp.value.trim(); if (v) { sendAndRemote({ t:'q', v }); inp.value = ''; } };
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
-    main.append(h('div', { style:'display:flex;gap:8px;flex-wrap:wrap' }, inp, h('button', { class:'btn primary', type:'button', onclick:go }, 'Senden')),
+    const tvVoice = micBtn({ doneText:'Wird am TV gesucht …', okText:'Suche am TV gestartet', onDone:v => sendMsg({ t:'q', v }).then(() => { setTimeout(() => { location.hash = '#/remote'; }, 900); }, e => { throw { userMsg: String(e && e.message) === '429' ? 'ntfy-Limit erreicht – kurz warten' : 'Senden fehlgeschlagen' }; }) });
+    main.append(h('div', { style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, h('div', { style:'flex:1;min-width:0;display:flex;gap:4px;align-items:center' }, inp, tvVoice), h('button', { class:'btn primary', type:'button', onclick:go }, 'Senden')),
       h('div', { class:'side-h', style:'padding:20px 0 6px' }, 'Zuletzt angesehen'),
       ...store.get('hist', []).slice(0, 12).map(x => h('div', { style:'display:flex;gap:8px;align-items:center;padding:6px 0' },
         h('span', { style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.title),
@@ -3512,8 +3605,7 @@ const PLUS = (() => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SR) {
       document.querySelector('svg symbol').parentNode.insertAdjacentHTML('beforeend', '<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>');
-      $('#sbtn').before(h('button', { class:'icon-btn', type:'button', 'aria-label':'Sprachsuche', title:'Sprachsuche', onclick:() => {
-        try { const r = new SR(); r.lang = 'de-DE'; r.onresult = ev => { $('#q').value = ev.results[0][0].transcript; $('#sf').requestSubmit(); }; r.onerror = () => toast('Sprachsuche nicht möglich'); r.start(); toast('Sprich jetzt …'); } catch { toast('Sprachsuche nicht möglich'); } } }, icon('mic')));
+      $('#sbtn').before(h('button', { class:'icon-btn', type:'button', 'aria-label':'Sprachsuche', title:'Sprachsuche', onclick:() => voiceInput({ doneText:'Suche nach …', onDone:v => { $('#q').value = v; $('#sf').requestSubmit(); } }) }, icon('mic')));
     }
     /* PWA-Manifest (ohne Service Worker, siehe Hinweis) */
     try {
