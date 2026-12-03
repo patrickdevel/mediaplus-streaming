@@ -37,18 +37,19 @@ body.m #main{padding-bottom:calc(200px + var(--sb))}
 @keyframes tabIn{from{opacity:0;transform:translateX(18px)}}
 
 /* Floating Liquid-Glass-Navbar */
-#bn{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(14px + var(--sb));z-index:30;width:204px;height:60px;border-radius:30px;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .4s cubic-bezier(.22,.8,.2,1)}
+#bn{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(14px + var(--sb));z-index:30;width:204px;height:60px;border-radius:30px;--blur:5px;--film:.5;--act:.26;--edge:.55;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .4s cubic-bezier(.22,.8,.2,1)}
 #bn.hide{transform:translateY(calc(100% + 40px))}
-#bn .lg{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:rgba(255,255,255,.05);-webkit-backdrop-filter:blur(20px) saturate(1.5) brightness(1.05);backdrop-filter:blur(20px) saturate(1.5) brightness(1.05);box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.09)}
-#bn.lg-on .lg{-webkit-backdrop-filter:url(#lgf) blur(14px) saturate(1.5) brightness(1.05);backdrop-filter:url(#lgf) blur(14px) saturate(1.5) brightness(1.05)}
-#bn .nbt{position:absolute;z-index:1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;pointer-events:none;background:rgba(255,255,255,.11);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .2s}
+#bn .lg{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:rgba(255,255,255,calc(var(--film)*.1));-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05);backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#bn .lg::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,var(--edge)),rgba(255,255,255,calc(var(--edge)*.15)) 38%,rgba(255,255,255,calc(var(--edge)*.15)) 62%,rgba(255,255,255,calc(var(--edge)*.8)));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#bn.lg-on .lg{-webkit-backdrop-filter:url(#lgf) blur(var(--blur)) saturate(1.5) brightness(1.05);backdrop-filter:url(#lgf) blur(var(--blur)) saturate(1.5) brightness(1.05)}
+#bn .nbt{position:absolute;z-index:1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;pointer-events:none;background:rgba(255,255,255,var(--act));box-shadow:inset 0 0 0 1px rgba(255,255,255,calc(var(--edge)*.3));transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .2s}
 #bn[data-sel=you] .nbt{transform:translateX(100%)}
 #bn.press .nbt{opacity:0}
 #bnb{position:relative;z-index:2;display:flex;height:100%;padding:0 4px}
 #bnb button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:rgba(255,255,255,.6);transition:color .25s}
 #bnb button.on{color:#fff}
 #bnb svg{width:24px;height:24px}
-#bnb .lb{font-size:10.5px;line-height:1;font-weight:500}
+#bnb .lb{font-size:10.5px;line-height:1;font-weight:600;letter-spacing:.2px}
 .me-av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#6a5a4a,#222);display:flex;align-items:center;justify-content:center}
 .me-av svg{width:15px;height:15px;color:#ccc}
 #bnb .on .me-av{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
@@ -789,7 +790,7 @@ window.addEventListener('pagehide', () => saveProg(true));
     if (!ok) return;
     const W = Math.round(nav.offsetWidth), H = Math.round(nav.offsetHeight), LW = lens.offsetWidth, LH = lens.offsetHeight;
     if (!W || !H) return;
-    const bar = dmap(W, H, H / 2, (x, y, dp, nx, ny) => { const a = Math.pow(1 - Math.min(1, dp / 12), 3) * 8; return [nx * a, ny * a]; });
+    const bar = dmap(W, H, H / 2, (x, y, dp, nx, ny) => { const a = Math.pow(1 - Math.min(1, dp / 24), 3) * 12; return [nx * a, ny * a]; });
     const M = 1.22, lns = dmap(LW, LH, LH / 2, (x, y, dp, nx, ny) => { const a = Math.pow(1 - Math.min(1, dp / 16), 3) * 16, z = 1 - 1 / M; return [-x * z + nx * a, -y * z + ny * a]; });
     if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.cssText = 'position:absolute;pointer-events:none'; document.body.append(svg); }
     svg.innerHTML = '<defs>' + filt('lgf', W, H, bar, .03) + filt('lgl', LW, LH, lns, .04) + '</defs>';
