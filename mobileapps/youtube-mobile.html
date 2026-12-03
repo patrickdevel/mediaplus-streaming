@@ -37,7 +37,7 @@ body.m #main{padding-bottom:calc(200px + var(--sb))}
 @keyframes tabIn{from{opacity:0;transform:translateX(18px)}}
 
 /* Floating Liquid-Glass-Navbar */
-#bn{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(14px + var(--sb));z-index:30;width:204px;height:60px;border-radius:30px;--blur:5px;--film:.5;--act:.26;--edge:.55;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .4s cubic-bezier(.22,.8,.2,1)}
+#bn{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(14px + var(--sb));z-index:30;width:204px;height:60px;border-radius:30px;--blur:7px;--film:.5;--act:.26;--edge:.55;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .4s cubic-bezier(.22,.8,.2,1)}
 #bn.hide{transform:translateY(calc(100% + 40px))}
 #bn .lg{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:rgba(255,255,255,calc(var(--film)*.1));-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05);backdrop-filter:blur(var(--blur)) saturate(1.5) brightness(1.05);box-shadow:0 8px 24px rgba(0,0,0,.28)}
 #bn .lg::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,var(--edge)),rgba(255,255,255,calc(var(--edge)*.15)) 38%,rgba(255,255,255,calc(var(--edge)*.15)) 62%,rgba(255,255,255,calc(var(--edge)*.8)));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
